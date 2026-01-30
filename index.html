@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPTV Premium - Painel Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://vjs.zencdn.net/8.3.0/video-js.css" rel="stylesheet" />
+    <style>
+        body { background: #020617; color: white; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(10px); border: 1px solid rgba(59, 130, 246, 0.2); }
+        .hidden { display: none !important; }
+        #listaCanais::-webkit-scrollbar { width: 4px; }
+        #listaCanais::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="loginPage" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="glass p-8 rounded-3xl w-full max-w-md shadow-2xl">
+            <h1 class="text-3xl font-black text-blue-500 text-center mb-6 tracking-tighter">IPTV PREMIUM</h1>
+            
+            <div id="loginBox">
+                <input id="email" type="email" placeholder="E-mail" class="w-full p-3 mb-4 rounded-xl bg-gray-950 border border-gray-800 outline-none focus:border-blue-500 transition">
+                <input id="password" type="password" placeholder="Senha" class="w-full p-3 mb-6 rounded-xl bg-gray-950 border border-gray-800 outline-none focus:border-blue-500 transition">
+                <button onclick="login()" class="w-full bg-blue-600 p-3 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg">ENTRAR</button>
+            </div>
+
+            <div id="registrationSection" class="mt-8 pt-6 border-t border-gray-800">
+                <h3 class="text-blue-400 font-bold mb-4 text-center text-xs uppercase tracking-widest">Solicitar Novo Acesso</h3>
+                <div class="space-y-3">
+                    <input id="regEmail" type="email" placeholder="Seu E-mail" class="w-full p-2 text-sm rounded-lg bg-gray-900 border border-gray-800 outline-none">
+                    <input id="regPass" type="password" placeholder="Sua Senha" class="w-full p-2 text-sm rounded-lg bg-gray-900 border border-gray-800 outline-none">
+                    <select id="regPlan" class="w-full p-2 text-sm rounded-lg bg-gray-900 border border-gray-800 outline-none">
+                        <option value="30|25.00">Plano Mensal - R$ 25,00</option>
+                        <option value="90|60.00">Plano Trimestral - R$ 60,00</option>
+                        <option value="365|200.00">Plano Anual - R$ 200,00</option>
+                    </select>
+                    
+                    <div class="p-3 bg-blue-950/40 border border-blue-500/30 rounded-lg text-center">
+                        <p class="text-[10px] text-gray-500 uppercase">Pagamento via PIX:</p>
+                        <p class="text-xs font-bold text-white select-all">83996581077</p>
+                    </div>
+
+                    <input id="proofInfo" type="text" placeholder="Cole o ID da Transação ou Link do Print" class="w-full p-2 text-sm rounded-lg bg-gray-900 border border-gray-800 outline-none border-dashed border-gray-600">
+                    
+                    <button onclick="enviarPedidoAcesso()" class="w-full bg-green-600 p-2 rounded-lg font-bold text-sm hover:bg-green-700 transition">ENVIAR COMPROVANTE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="appPage" class="hidden min-h-screen">
+        <nav class="p-4 glass flex justify-between items-center sticky top-0 z-50">
+            <h1 class="font-bold text-blue-500 uppercase italic">IPTV PRO</h1>
+            <div class="flex items-center gap-3">
+                <button id="adminBtn" onclick="toggleAdmin()" class="hidden bg-yellow-600 text-[10px] px-3 py-1 rounded-full font-bold">PAINEL ADMIN</button>
+                <button onclick="logout()" class="text-xs bg-red-600/20 text-red-500 px-3 py-1 rounded-lg border border-red-500/30">Sair</button>
+            </div>
+        </nav>
+
+        <main class="p-4 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2">
+                <div class="glass p-4 rounded-2xl mb-4 flex justify-between items-center border-l-4 border-blue-500">
+                    <div>
+                        <p id="userDisplayEmail" class="text-sm font-bold"></p>
+                        <p id="dataVencimentoText" class="text-[10px] text-blue-400 font-mono"></p>
+                    </div>
+                </div>
+                <video id="player" class="video-js vjs-fluid vjs-big-play-centered rounded-2xl shadow-2xl"></video>
+            </div>
+
+            <div class="glass p-4 rounded-2xl h-[600px] flex flex-col">
+                <input id="search" type="text" placeholder="🔍 Buscar canais, filmes..." class="w-full p-3 mb-4 rounded-xl bg-gray-950 border border-gray-800 outline-none text-sm focus:border-blue-500">
+                <div id="listaCanais" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                    <p class="text-center text-gray-600 text-xs mt-10">Carregando lista...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="adminPage" class="hidden fixed inset-0 z-[100] bg-black/95 p-4 overflow-y-auto">
+        <div class="max-w-5xl mx-auto pt-10">
+            <div class="flex justify-between items-center mb-8 border-b border-gray-800 pb-4">
+                <h2 class="text-2xl font-black text-yellow-500 tracking-tighter">ADMINISTRAÇÃO</h2>
+                <button onclick="toggleAdmin()" class="bg-gray-800 px-4 py-2 rounded-lg text-sm">FECHAR ✖</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                <div class="glass p-6 rounded-2xl">
+                    <h3 class="font-bold mb-4 text-xs text-gray-400 uppercase">Gerenciar Lista M3U</h3>
+                    <input id="listUrl" type="text" placeholder="Link da Lista" class="w-full p-3 mb-3 bg-black rounded-xl border border-gray-800 outline-none text-xs">
+                    <button onclick="updateGlobalList()" class="w-full bg-blue-600 p-3 rounded-xl font-bold text-xs hover:bg-blue-700">ATUALIZAR PARA TODOS</button>
+                </div>
+                <div class="glass p-6 rounded-2xl flex items-center justify-around border-l-4 border-green-500">
+                    <div class="text-center"><p class="text-[10px] text-gray-500">PEDIDOS PENDENTES</p><p id="countPending" class="text-3xl font-black text-yellow-500">0</p></div>
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-2xl border border-yellow-500/20">
+                <h3 class="font-bold mb-6 text-yellow-500 text-xs uppercase tracking-widest">Solicitações de Acesso</h3>
+                <div id="listaPendentes" class="space-y-4">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://vjs.zencdn.net/8.3.0/video.min.js"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+        // --- CONFIGURAÇÃO DO FIREBASE (SUBSTITUA PELOS SEUS DADOS) ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyBv7cnbuZNkKvFEOBUay840YbXX0-dcF6g",
+            authDomain: "console-907f5.firebaseapp.com",
+            projectId: "console-907f5",
+            storageBucket: "console-907f5.firebasestorage.app",
+            messagingSenderId: "515016945529",
+            appId: "1:515016945529:web:02221cf5d92836853289a8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const vPlayer = videojs('player');
+        let cacheCanais = [];
+
+        // --- LOGIN E LOGOUT ---
+        window.login = async () => {
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+            try { await signInWithEmailAndPassword(auth, email, pass); } 
+            catch (e) { alert("Erro: Login Inválido."); }
+        };
+
+        window.logout = () => signOut(auth);
+
+        // --- MONITOR DE ESTADO DO USUÁRIO ---
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const snap = await getDoc(doc(db, "users", user.uid));
+                if (snap.exists()) {
+                    const data = snap.data();
+                    const exp = new Date(data.expiracao).getTime();
+                    if (new Date().getTime() > exp && data.role !== 'admin') {
+                        alert("Assinatura Vencida!"); signOut(auth);
+                    } else {
+                        document.getElementById('loginPage').classList.add('hidden');
+                        document.getElementById('appPage').classList.remove('hidden');
+                        document.getElementById('userDisplayEmail').innerText = user.email;
+                        document.getElementById('dataVencimentoText').innerText = `VENCE EM: ${new Date(data.expiracao).toLocaleDateString()}`;
+                        if (data.role === 'admin') document.getElementById('adminBtn').classList.remove('hidden');
+                        carregarListaDoBanco();
+                    }
+                }
+            } else {
+                document.getElementById('loginPage').classList.remove('hidden');
+                document.getElementById('appPage').classList.add('hidden');
+            }
+        });
+
+        // --- REGISTRO DE PEDIDO (SEM STORAGE) ---
+        window.enviarPedidoAcesso = async () => {
+            const email = document.getElementById('regEmail').value;
+            const pass = document.getElementById('regPass').value;
+            const plan = document.getElementById('regPlan').value.split('|');
+            const proof = document.getElementById('proofInfo').value;
+
+            if (!email || !pass || !proof) return alert("Preencha todos os campos!");
+
+            try {
+                await setDoc(doc(db, "pedidos", email.replace(".","_")), {
+                    email, pass, dias: parseInt(plan[0]), 
+                    comprovante: proof,
+                    status: "pendente",
+                    data: new Date().toISOString()
+                });
+                alert("Pedido Enviado! Ativaremos em breve.");
+            } catch (e) { alert("Erro: " + e.message); }
+        };
+
+        // --- PAINEL ADMIN ---
+        window.toggleAdmin = () => {
+            const p = document.getElementById('adminPage');
+            p.classList.toggle('hidden');
+            if(!p.classList.contains('hidden')) carregarPedidos();
+        };
+
+        async function carregarPedidos() {
+            const snap = await getDocs(collection(db, "pedidos"));
+            const list = document.getElementById('listaPendentes');
+            list.innerHTML = "";
+            let count = 0;
+            snap.forEach(d => {
+                count++;
+                const p = d.data();
+                list.innerHTML += `
+                    <div class="bg-gray-900 border border-gray-800 p-4 rounded-2xl flex justify-between items-center shadow-lg">
+                        <div class="text-xs">
+                            <p class="font-bold text-white">${p.email}</p>
+                            <p class="text-blue-400">ID: ${p.comprovante}</p>
+                        </div>
+                        <button onclick="aprovar('${d.id}')" class="bg-green-600 px-4 py-2 rounded-lg font-bold text-[10px] hover:bg-green-500">APROVAR</button>
+                    </div>`;
+            });
+            document.getElementById('countPending').innerText = count;
+        }
+
+        window.aprovar = async (id) => {
+            const pRef = doc(db, "pedidos", id);
+            const p = (await getDoc(pRef)).data();
+            const exp = new Date();
+            exp.setDate(exp.getDate() + p.dias);
+
+            // O admin aprova e registra no banco; O cliente deve ter o e-mail criado no Auth
+            await setDoc(doc(db, "users", id), {
+                email: p.email, expiracao: exp.toISOString().split('T')[0], role: "user"
+            });
+            await deleteDoc(pRef);
+            alert("Acesso Liberado para: " + p.email);
+            carregarPedidos();
+        };
+
+        window.updateGlobalList = async () => {
+            const url = document.getElementById('listUrl').value;
+            if(!url) return;
+            await setDoc(doc(db, "settings", "global"), { m3uUrl: url });
+            alert("Lista Atualizada!");
+            carregarListaDoBanco();
+        };
+
+        // --- CARREGAMENTO DO PLAYER ---
+        async function carregarListaDoBanco() {
+            const s = await getDoc(doc(db, "settings", "global"));
+            if(s.exists()) {
+                const url = s.data().m3uUrl;
+                document.getElementById('listUrl').value = url;
+                fetchM3U(url);
+            }
+        }
+
+        async function fetchM3U(url) {
+            try {
+                const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+                const data = await res.json();
+                processM3U(data.contents);
+            } catch (e) { console.error("Erro na lista."); }
+        }
+
+        function processM3U(texto) {
+            cacheCanais = [];
+            const linhas = texto.split('\n');
+            for(let i=0; i<linhas.length; i++){
+                if(linhas[i].includes("#EXTINF:")){
+                    const nome = linhas[i].split(',')[1]?.trim();
+                    const link = linhas[i+1]?.trim();
+                    if(link && link.startsWith('http')) cacheCanais.push({nome, link});
+                }
+            }
+            renderizar(cacheCanais);
+        }
+
+        function renderizar(lista) {
+            const cont = document.getElementById('listaCanais');
+            cont.innerHTML = "";
+            lista.slice(0, 150).forEach(c => {
+                const b = document.createElement('button');
+                b.className = "w-full text-left p-3 glass rounded-xl text-[10px] hover:bg-blue-600 transition truncate";
+                b.innerText = c.nome;
+                b.onclick = () => {
+                    vPlayer.src({type: 'application/x-mpegURL', src: c.link});
+                    vPlayer.play();
+                };
+                cont.appendChild(b);
+            });
+        }
+
+        document.getElementById('search').oninput = (e) => {
+            const t = e.target.value.toLowerCase();
+            renderizar(cacheCanais.filter(c => c.nome.toLowerCase().includes(t)));
+        };
+
+    </script>
+</body>
+</html>
